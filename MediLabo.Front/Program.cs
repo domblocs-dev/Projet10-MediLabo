@@ -10,8 +10,7 @@ var gatewayUrl = builder.Configuration["GatewayUrl"]
 var gatewayUri = new Uri(gatewayUrl);
 
 // Add services to the container.
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+builder.Services.AddRazorComponents();
 
 builder.Services.AddHttpClient<PatientsClient>(client =>
     client.BaseAddress = gatewayUri);
@@ -31,7 +30,6 @@ app.UseHttpsRedirection();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
-app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+app.MapRazorComponents<App>();
 
 app.Run();
