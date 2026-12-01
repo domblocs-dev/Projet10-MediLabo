@@ -1,5 +1,28 @@
 ﻿@inherits LayoutComponentBase
 
-<header><a href="/">MédiLabo</a></header>
+<header>
+    <a href="/">MédiLabo</a>
+    @if (HttpContext?.User.Identity?.IsAuthenticated == true)
+    {
+        <form method="post" action="/deconnexion">
+            <button type="submit">Se déconnecter</button>
+        </form>
+    }
+</header>
 
 @Body
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    // Les pages montrent des données de santé : le navigateur ne doit pas en garder de copie,
+    // sinon le bouton Précédent les réaffiche après la déconnexion.
+    protected override void OnInitialized()
+    {
+        if (HttpContext is not null)
+        {
+            HttpContext.Response.Headers.CacheControl = "no-store";
+        }
+    }
+}

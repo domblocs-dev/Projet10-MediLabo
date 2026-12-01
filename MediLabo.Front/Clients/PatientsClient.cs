@@ -1,10 +1,28 @@
 ﻿using System.Net;
+using System.Net.Http.Headers;
 using MediLabo.Front.Models;
 
 namespace MediLabo.Front.Clients;
 
 public class PatientsClient(HttpClient httpClient)
 {
+    // Vérifie un compte auprès du service Patients : 200, le couple est bon ; 401, il est refusé.
+    // L'en-tête est posé ici, car la personne n'est pas encore connectée.
+    public async Task<bool> VerifierCompteAsync(string compte)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, "api/patients");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", compte);
+        using HttpResponseMessage response = await httpClient.SendAsync(request);
+
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            return false;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
     public async Task<List<PatientDto>> GetAllAsync()
     {
         return await httpClient.GetFromJsonAsync<List<PatientDto>>("api/patients") ?? [];

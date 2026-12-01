@@ -1,0 +1,75 @@
+﻿@page "/connexion"
+@attribute [AllowAnonymous]
+@using System.Security.Claims
+@using MediLabo.Front.Authentication
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@inject PatientsClient Client
+@inject NavigationManager Navigation
+
+<PageTitle>Connexion</PageTitle>
+
+<h1>Connexion</h1>
+
+@if (refuse)
+{
+    <p>Nom d'utilisateur ou mot de passe incorrect.</p>
+}
+
+<EditForm Model="Saisie" FormName="connexion" OnValidSubmit="SeConnecter" OnInvalidSubmit="EffacerMotDePasse">
+    <DataAnnotationsValidator />
+
+    <div>
+        <label for="nom">Nom d'utilisateur</label>
+        <InputText id="nom" @bind-Value="Saisie.Nom" autocomplete="username" />
+        <ValidationMessage For="() => Saisie.Nom" />
+    </div>
+
+    <div>
+        <label for="motDePasse">Mot de passe</label>
+        <InputText id="motDePasse" type="password" @bind-Value="Saisie.MotDePasse" autocomplete="current-password" />
+        <ValidationMessage For="() => Saisie.MotDePasse" />
+    </div>
+
+    <button type="submit">Se connecter</button>
+</EditForm>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private ConnexionInputDto Saisie { get; set; } = default!;
+
+    private bool refuse;
+
+    protected override void OnInitialized()
+    {
+        Saisie ??= new ConnexionInputDto();
+    }
+
+    private async Task SeConnecter()
+    {
+        string compte = CompteBasic.Encoder(Saisie.Nom!, Saisie.MotDePasse!);
+        EffacerMotDePasse();
+
+        if (!await Client.VerifierCompteAsync(compte))
+        {
+            refuse = true;
+            return;
+        }
+
+        ClaimsIdentity identite = new(
+            [new Claim(ClaimTypes.Name, Saisie.Nom!), new Claim(CompteBasic.TypeRevendication, compte)],
+            CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(new ClaimsPrincipal(identite));
+
+        Navigation.NavigateTo("/");
+    }
+
+    // Le HTML renvoyé, même avec une redirection, ne doit jamais contenir le mot de passe saisi.
+    private void EffacerMotDePasse()
+    {
+        Saisie.MotDePasse = null;
+    }
+}
