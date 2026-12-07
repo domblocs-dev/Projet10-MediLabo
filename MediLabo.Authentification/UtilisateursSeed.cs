@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace MediLabo.Patients.Data;
+namespace MediLabo.Authentification;
 
 public static class UtilisateursSeed
 {

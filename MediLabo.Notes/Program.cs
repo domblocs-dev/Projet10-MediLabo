@@ -1,3 +1,4 @@
+using MediLabo.Authentification;
 using MediLabo.Notes.Data;
 using MediLabo.Notes.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,11 @@ builder.Services.AddDbContext<NotesDbContext>(options =>
 
 builder.Services.AddScoped<NoteRepository>();
 
+builder.Services.AddAuthentificationBasic();
+
 var app = builder.Build();
+
+await UtilisateursSeed.SeedAsync(app.Services, app.Configuration);
 
 // MongoDB n'a pas de migrations : on crée ici la collection et l'index sur patId.
 // Le fournisseur MongoDB n'appelle pas UseSeeding : les notes de test sont ajoutées ici.
@@ -37,8 +42,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+
 app.UseAuthorization();
 
-app.MapControllers();
+app.MapControllers()
+    .RequireAuthorization();
 
 app.Run();

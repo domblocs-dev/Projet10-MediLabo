@@ -4,9 +4,10 @@ using System.Text;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace MediLabo.Patients.Authentication;
+namespace MediLabo.Authentification;
 
 // ASP.NET Core ne fournit pas l'authentification HTTP basique : ce gestionnaire lit l'en-tête
 // Authorization et fait vérifier le nom et le mot de passe par Identity.

@@ -1,8 +1,6 @@
-using MediLabo.Patients.Authentication;
+using MediLabo.Authentification;
 using MediLabo.Patients.Data;
 using MediLabo.Patients.Repositories;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,14 +21,7 @@ builder.Services.AddDbContext<PatientsDbContext>(options =>
 
 builder.Services.AddScoped<PatientRepository>();
 
-builder.Services.AddDbContext<UtilisateursDbContext>(options =>
-    options.UseInMemoryDatabase("Utilisateurs"));
-
-builder.Services.AddIdentityCore<IdentityUser>()
-    .AddEntityFrameworkStores<UtilisateursDbContext>();
-
-builder.Services.AddAuthentication(BasicAuthenticationHandler.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>(BasicAuthenticationHandler.SchemeName, null);
+builder.Services.AddAuthentificationBasic();
 
 var app = builder.Build();
 
