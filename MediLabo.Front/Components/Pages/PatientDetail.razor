@@ -1,5 +1,7 @@
 ﻿@page "/patients/{id:int}"
 @inject PatientsClient Client
+@inject NotesClient ClientNotes
+@inject NavigationManager Navigation
 
 <PageTitle>Patient</PageTitle>
 
@@ -26,6 +28,41 @@ else
         <dd>@patient.Telephone</dd>
     </dl>
     <p><a href="/patients/@patient.Id/modifier">Modifier</a></p>
+
+    <h2>Historique des notes</h2>
+
+    @if (notes.Count == 0)
+    {
+        <p>Aucune note pour ce patient.</p>
+    }
+    else
+    {
+        <ol class="notes">
+            @foreach (NoteDto note in notes)
+            {
+                <li>@note.Texte</li>
+            }
+        </ol>
+    }
+
+    <h2>Ajouter une note</h2>
+
+    @if (refuse)
+    {
+        <p>Le service Notes a refusé l'enregistrement. Vérifiez le texte saisi.</p>
+    }
+
+    <EditForm Model="Saisie" FormName="ajout-note" OnValidSubmit="Ajouter">
+        <DataAnnotationsValidator />
+
+        <div>
+            <label for="texte">Texte de la note</label>
+            <InputTextArea id="texte" @bind-Value="Saisie.Texte" rows="6" />
+            <ValidationMessage For="() => Saisie.Texte" />
+        </div>
+
+        <button type="submit">Ajouter</button>
+    </EditForm>
 }
 
 @code {
@@ -33,9 +70,42 @@ else
     public int Id { get; set; }
 
     private PatientDto? patient;
+    private List<NoteDto> notes = [];
+
+    [SupplyParameterFromForm]
+    private NoteInputDto Saisie { get; set; } = default!;
+
+    private bool refuse;
 
     protected override async Task OnInitializedAsync()
     {
+        Saisie ??= new NoteInputDto();
         patient = await Client.GetByIdAsync(Id);
+        
+        // Notes n'est appelé que pour un patient qui existe : c'est le front qui garde le lien.
+        if (patient is not null)
+        {
+            notes = await ClientNotes.GetByPatIdAsync(patient.Id);
+        }
+    }
+
+    private async Task Ajouter()
+    {
+        if (patient is null)
+        {
+            return;
+        }
+
+        // Le patId vient de la fiche affichée, jamais du formulaire : une valeur envoyée est écrasée.
+        Saisie.PatId = patient.Id;
+
+        if (!await ClientNotes.CreateAsync(Saisie))
+        {
+            refuse = true;
+            return;
+        }
+
+        // Recharger la fiche par une redirection : la note apparaît, et un rafraîchissement ne la renvoie pas.
+        Navigation.NavigateTo($"/patients/{patient.Id}");
     }
 }

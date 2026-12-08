@@ -80,3 +80,17 @@ button {
 .validation-message {
     color: #e50000;
 }
+
+/* Le navigateur remplace un retour à la ligne par une espace : pre-wrap garde ceux du médecin. */
+.notes li {
+    white-space: pre-wrap;
+    margin-bottom: 0.5rem;
+}
+
+/* Une note peut être longue : la zone de saisie prend toute la largeur de la page. */
+textarea {
+    box-sizing: border-box;
+    font: inherit;
+    padding: 0.25rem;
+    width: 100%;
+}
