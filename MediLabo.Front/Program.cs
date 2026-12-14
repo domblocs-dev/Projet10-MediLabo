@@ -35,6 +35,10 @@ builder.Services.AddHttpClient<NotesClient>(client =>
     client.BaseAddress = gatewayUri)
     .AddHttpMessageHandler<AjoutAuthorizationHandler>();
 
+builder.Services.AddHttpClient<RisqueClient>(client =>
+    client.BaseAddress = gatewayUri)
+    .AddHttpMessageHandler<AjoutAuthorizationHandler>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

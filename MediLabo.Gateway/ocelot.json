@@ -41,6 +41,18 @@
       "DownstreamHeaderTransform": {
         "Location": "{DownstreamBaseUrl}, {BaseUrl}"
       }
+    },
+    {
+      "UpstreamPathTemplate": "/api/risques/{patId}",
+      "UpstreamHttpMethod": [ "Get" ],
+      "DownstreamPathTemplate": "/api/risques/{patId}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7069
+        }
+      ]
     }
 
   ],
