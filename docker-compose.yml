@@ -1,0 +1,118 @@
+# MédiLabo dans Docker : les microservices, leurs bases, réseaux et volumes.
+# Les mots de passe viennent du fichier .env (modèle : .env.exemple).
+name: medilabo
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04
+    environment:
+      # Conditions de licence acceptées ; édition Developer : développement et tests seulement
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQLSERVER_SA_MOT_DE_PASSE:?à définir dans .env (voir .env.exemple)}
+      # Base et compte de Patients, créés par l'image au premier démarrage (volume vide)
+      MSSQL_DB: MediLaboPatients
+      MSSQL_USER: patients
+      MSSQL_PASSWORD: ${PATIENTS_BASE_MOT_DE_PASSE:?à définir dans .env (voir .env.exemple)}
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    volumes:
+      - sqlserver-donnees:/var/opt/mssql
+    networks:
+      - arriere
+    healthcheck:
+      # Sain quand le compte de Patients ouvre sa base (variables lues dans le conteneur)
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=$$MSSQL_PASSWORD /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U $$MSSQL_USER -d $$MSSQL_DB -b -Q 'SELECT 1'"]
+      start_period: 60s
+
+  mongo:
+    image: mongo:9.0.8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ADMIN_MOT_DE_PASSE:?à définir dans .env (voir .env.exemple)}
+      # Compte de Notes, créé par mongo/creer-compte-notes.js au premier démarrage (volume vide)
+      NOTES_UTILISATEUR: notes
+      NOTES_MOT_DE_PASSE: ${NOTES_BASE_MOT_DE_PASSE:?à définir dans .env (voir .env.exemple)}
+    volumes:
+      - mongo-donnees:/data/db
+      - mongo-config:/data/configdb
+      - ./mongo/creer-compte-notes.js:/docker-entrypoint-initdb.d/creer-compte-notes.js:ro
+    networks:
+      - arriere
+    healthcheck:
+      # Sain quand le compte de Notes ouvre sa base (variables lues dans le conteneur)
+      test: ["CMD-SHELL", "mongosh --quiet mongodb://$$NOTES_UTILISATEUR:$$NOTES_MOT_DE_PASSE@localhost:27017/MediLaboNotes --eval 'db.runCommand({ ping: 1 }).ok'"]
+      start_period: 60s
+
+  patients:
+    build:
+      context: .
+      dockerfile: MediLabo.Patients/Dockerfile
+    environment:
+      # sqlserver : nom du service, résolu par le DNS de Docker ; certificat auto-signé accepté
+      ConnectionStrings__PatientsDb: Server=sqlserver;Database=MediLaboPatients;User Id=patients;Password=${PATIENTS_BASE_MOT_DE_PASSE:?à définir dans .env (voir .env.exemple)};TrustServerCertificate=True
+      Utilisateurs__organisateur: ${ORGANISATEUR_MOT_DE_PASSE:?à définir dans .env (voir .env.exemple)}
+      TZ: Europe/Paris
+    networks:
+      - arriere
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  notes:
+    build:
+      context: .
+      dockerfile: MediLabo.Notes/Dockerfile
+    environment:
+      ConnectionStrings__NotesDb: mongodb://notes:${NOTES_BASE_MOT_DE_PASSE:?à définir dans .env (voir .env.exemple)}@mongo:27017/MediLaboNotes
+      Utilisateurs__organisateur: ${ORGANISATEUR_MOT_DE_PASSE:?à définir dans .env (voir .env.exemple)}
+    networks:
+      - arriere
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  risque:
+    build:
+      context: .
+      dockerfile: MediLabo.Risque/Dockerfile
+    environment:
+      # Appels directs aux deux services, sans repasser par la gateway
+      PatientsUrl: http://patients:8080
+      NotesUrl: http://notes:8080
+      Utilisateurs__organisateur: ${ORGANISATEUR_MOT_DE_PASSE:?à définir dans .env (voir .env.exemple)}
+      TZ: Europe/Paris
+    networks:
+      - arriere
+
+  gateway:
+    build:
+      context: .
+      dockerfile: MediLabo.Gateway/Dockerfile
+    ports:
+      # http://localhost:8081, sur ce PC seulement
+      - "127.0.0.1:8081:8080"
+    networks:
+      # Seul service présent sur les deux réseaux
+      - avant
+      - arriere
+
+  front:
+    build:
+      context: .
+      dockerfile: MediLabo.Front/Dockerfile
+    environment:
+      GatewayUrl: http://gateway:8080
+      TZ: Europe/Paris
+    ports:
+      # http://localhost:8080, sur ce PC seulement
+      - "127.0.0.1:8080:8080"
+    networks:
+      - avant
+
+networks:
+  avant:
+  arriere:
+
+volumes:
+  sqlserver-donnees:
+  mongo-donnees:
+  mongo-config:

@@ -1,0 +1,14 @@
+# Contexte de construction des images : ce que Docker ne doit pas recevoir.
+# Contrairement au .gitignore, un motif sans **/ ne vaut qu'à la racine.
+
+# Mots de passe : jamais dans une image
+.env
+
+# Résultats de compilation de Windows, refaits dans l'image
+**/bin
+**/obj
+
+# Fichiers de Visual Studio et de git
+.vs
+.git
+**/*.user

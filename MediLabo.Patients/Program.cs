@@ -29,6 +29,13 @@ var app = builder.Build();
 
 await UtilisateursSeed.SeedAsync(app.Services, app.Configuration);
 
+// Crée ou met à jour les tables (migrations compilées dans la DLL), puis appelle PatientsSeed.
+using (IServiceScope scope = app.Services.CreateScope())
+{
+    PatientsDbContext db = scope.ServiceProvider.GetRequiredService<PatientsDbContext>();
+    await db.Database.MigrateAsync();
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
