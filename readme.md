@@ -112,3 +112,39 @@ Solution : ne pas utiliser `--no-restore` dans la commande `dotnet publish`. La 
 | SQL Server en édition Developer, réservée au développement et aux tests | l'édition Express, gratuite et limitée à 50 Go par base, ou PostgreSQL, libre : seul le service `patients` serait à adapter |
 | Migrations de la base appliquées au démarrage de `patients` : prévu pour un seul exemplaire du service | une étape de déploiement séparée |
 | Pendant les premières secondes, `risque` peut répondre 502, le temps que `patients` et `notes` démarrent | un contrôle de santé sur chaque service |
+
+## Suggestions Green Code
+
+Le Green Code consiste à rendre le même service avec moins de ressources : calcul, mémoire, données échangées. Les suggestions ci-dessous partent de mesures ; elles ne sont pas appliquées dans cette preuve de concept.
+
+### Ce que l'application consomme
+
+Mesures faites sur un seul PC, avec les sept conteneurs démarrés :
+
+| Mesure | Résultat |
+|---|---|
+| Affichage d'une fiche patient, de l'envoi de la requête à la réception de la page | environ 0,5 s |
+| Temps de processeur des cinq services .NET pour une fiche | environ 0,56 s, dont 0,5 s pour vérifier cinq fois le mot de passe |
+| Contrôles de santé des deux bases, toutes les 30 s, même sans utilisateur | environ 1 s de processeur à chaque fois, soit 49 minutes par jour |
+| Mémoire occupée | SQL Server 1,9 Go, MongoDB 0,4 Go, les cinq services .NET 0,5 Go au total |
+
+### Suggestions, de la plus utile à la moins utile
+
+| Suggestion | Gain | Contrepartie |
+|---|---|---|
+| Une fois les bases démarrées, contrôler leur santé toutes les 5 minutes au lieu de toutes les 30 secondes (`interval: 5m`) | environ 5 minutes de processeur par jour au lieu de 49 | une base en panne est signalée plus tard |
+| Vérifier le mot de passe une seule fois, à la connexion, puis utiliser un jeton signé à durée limitée | environ 0,5 s de processeur en moins par fiche | un service qui délivre les jetons, à créer et à protéger |
+| Lire le dossier une seule fois par fiche : aujourd'hui, la page lit le patient et ses notes, puis `risque` les relit. `risque` pourrait les renvoyer avec le niveau | 4 requêtes HTTP au lieu de 8 | `risque` ne renvoie plus seulement un niveau : les services sont plus liés |
+| Afficher la liste des patients par pages de 50 | aucun avec 4 patients ; avec 10 000, une page d'environ 8 Ko au lieu de 1,5 Mo (estimation) | une navigation entre les pages |
+| Publier `patients` pour Linux seulement, sans les bibliothèques prévues pour Windows et macOS | 53 Mo de fichiers au lieu de 81 Mo dans l'image | aucune ici : l'image ne fonctionne que sous Linux |
+| Retirer le script `blazor.web.js` | 48 Ko en moins, à la première visite seulement : le navigateur le garde ensuite en cache | la page entière est rechargée à chaque clic |
+
+Le hachage lent du mot de passe n'est pas un gaspillage : il protège les mots de passe si la base des comptes est volée. Le jeton signé évite seulement de le répéter.
+
+### Déjà en place
+
+- Les pages sont produites par le serveur, sans connexion permanente avec le navigateur.
+- Les listes sont lues avec `AsNoTracking()` : pour 10 000 patients, 4,2 Mo de mémoire au lieu de 9,4 Mo (essai séparé, en mémoire).
+- Un index sur `patId` évite de parcourir toutes les notes pour trouver celles d'un patient.
+- Les images Docker sont construites en deux étapes : le SDK n'est pas dans l'image finale.
+- La feuille de style pèse 1,8 Ko, sans bibliothèque graphique.
