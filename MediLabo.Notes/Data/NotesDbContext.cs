@@ -28,6 +28,7 @@ public class NotesDbContext(DbContextOptions<NotesDbContext> options) : DbContex
                 .HasBsonRepresentation(BsonType.ObjectId)
                 .ValueGeneratedOnAdd();
 
+            // Les notes se lisent toujours par patient : l'index évite de parcourir toute la collection.
             entity.HasIndex(n => n.PatId);
         });
     }
