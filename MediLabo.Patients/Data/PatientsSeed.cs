@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MediLabo.Patients.Data;
 
+// Les quatre patients de test du client, ajoutés seulement si la table est vide.
+// SeedAsync sert à chaque démarrage du service (MigrateAsync), Seed à la commande Update-Database de Visual Studio.
 public static class PatientsSeed
 {
     private static Patient[] PatientsDeTest() =>

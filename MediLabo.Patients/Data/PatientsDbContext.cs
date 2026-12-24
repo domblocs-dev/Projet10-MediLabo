@@ -18,6 +18,7 @@ public class PatientsDbContext(DbContextOptions<PatientsDbContext> options) : Db
             entity.Property(p => p.Adresse).HasMaxLength(200);
             entity.Property(p => p.Telephone).HasMaxLength(20);
 
+            // La base refuse elle-même une naissance dans le futur et un texte vide (NULL si non renseigné).
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint(
@@ -31,6 +32,7 @@ public class PatientsDbContext(DbContextOptions<PatientsDbContext> options) : Db
                     "[Telephone] IS NULL OR LEN([Telephone]) > 0");
             });
 
+            // Restrict : un genre utilisé par un patient ne peut pas être supprimé.
             entity.HasOne(p => p.Genre)
                 .WithMany()
                 .HasForeignKey(p => p.GenreId)

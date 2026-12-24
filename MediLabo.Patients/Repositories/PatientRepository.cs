@@ -6,6 +6,7 @@ namespace MediLabo.Patients.Repositories;
 
 public class PatientRepository(PatientsDbContext context)
 {
+    // Liste seulement affichée : sans suivi des modifications (AsNoTracking), la lecture prend moins de mémoire (Green Code).
     public async Task<List<Patient>> FindAllAsync()
     {
         return await context.Patients
@@ -14,6 +15,7 @@ public class PatientRepository(PatientsDbContext context)
             .ToListAsync();
     }
 
+    // Suivi gardé exprès (pas d'AsNoTracking) : PUT modifie ce patient, puis SaveChangesAsync enregistre ce qui a changé.
     public async Task<Patient?> FindByIdAsync(int id)
     {
         return await context.Patients

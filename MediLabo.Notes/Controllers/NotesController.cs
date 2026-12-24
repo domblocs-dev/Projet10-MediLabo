@@ -15,6 +15,7 @@ public class NotesController(NoteRepository repository) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetByPatId([FromQuery, Required, Range(1, int.MaxValue)] int? patId)
     {
+        // [ApiController] a déjà répondu 400 si patId est absent ou invalide : il a une valeur ici.
         List<Note> notes = await repository.FindByPatIdAsync(patId!.Value);
         return Ok(notes.Select(ToDto).ToList());
     }
@@ -31,6 +32,8 @@ public class NotesController(NoteRepository repository) : ControllerBase
         };
 
         Note created = await repository.AddAsync(note);
+
+        // CreatedAtAction ajoute l'en-tête Location : l'historique du patient, car aucun GET ne lit une note seule.
         return CreatedAtAction(nameof(GetByPatId), new { patId = created.PatId }, ToDto(created));
     }
 
