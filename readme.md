@@ -106,7 +106,7 @@ Solution : ne pas utiliser `--no-restore` dans la commande `dotnet publish`. La 
 |---|---|
 | HTTP sans chiffrement, entre le navigateur et le front comme entre les services | HTTPS, avec de vrais certificats |
 | Authentification Basic : le nom et le mot de passe voyagent à chaque requête ; le cookie du front les contient, chiffrés | un jeton signé, à durée limitée |
-| Clés de chiffrement du front non conservées : il faut se reconnecter quand son conteneur est recréé | des clés conservées et protégées par un certificat |
+| La clé qui chiffre le cookie de connexion est rangée dans le conteneur du front : quand il est recréé, elle est perdue et il faut se reconnecter | une clé conservée hors du conteneur et protégée par un certificat |
 | Mots de passe en variables d'environnement, lisibles avec `docker inspect` | un coffre de secrets |
 | Mots de passe des bases fixés au premier démarrage : modifier `.env` ensuite ne les change pas | les changer dans la base, puis dans la configuration |
 | SQL Server en édition Developer, réservée au développement et aux tests | l'édition Express, gratuite et limitée à 50 Go par base, ou PostgreSQL, libre : seul le service `patients` serait à adapter |
