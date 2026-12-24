@@ -21,7 +21,7 @@ services:
     healthcheck:
       # Sain quand le compte de Patients ouvre sa base (variables lues dans le conteneur)
       test: ["CMD-SHELL", "SQLCMDPASSWORD=$$MSSQL_PASSWORD /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U $$MSSQL_USER -d $$MSSQL_DB -b -Q 'SELECT 1'"]
-      start_period: 60s
+      start_period: 300s
 
   mongo:
     image: mongo:9.0.8
@@ -40,7 +40,7 @@ services:
     healthcheck:
       # Sain quand le compte de Notes ouvre sa base (variables lues dans le conteneur)
       test: ["CMD-SHELL", "mongosh --quiet mongodb://$$NOTES_UTILISATEUR:$$NOTES_MOT_DE_PASSE@localhost:27017/MediLaboNotes --eval 'db.runCommand({ ping: 1 }).ok'"]
-      start_period: 60s
+      start_period: 300s
 
   patients:
     build:
